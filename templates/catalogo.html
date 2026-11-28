@@ -71,6 +71,13 @@
                         <div class="card-body">
                             <span class="badge">{{ item['categoria'] }}</span>
                             <h2 class="card-title">{{ item['titulo'] }}</h2>
+                            <div class="promedio-estrellas" style="color: #f59e0b; font-weight: 600; font-size: 0.9rem; margin: 0.4rem 0;">
+                                {% if item['promedio'] > 0 %}
+                                    ★ {{ '%g' % item['promedio'] }}/5
+                                {% else %}
+                                    ☆ 0
+                                {% endif %}
+                            </div>
                             <p class="card-desc">{{ item['descripcion'] }}</p>
                             <a href="/item/{{ item['id_item'] }}" class="btn-detalle">Ver reseñas y calificar</a>
                         </div>

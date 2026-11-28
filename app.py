@@ -32,9 +32,17 @@ def catalogo():
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT id_item, titulo, descripcion, categoria, imagen_url
-        FROM items
-        ORDER BY id_item ASC
+        SELECT 
+            i.id_item, 
+            i.titulo, 
+            i.descripcion, 
+            i.categoria, 
+            i.imagen_url,
+            COALESCE(ROUND(AVG(r.calificacion), 1), 0) AS promedio
+        FROM items i
+        LEFT JOIN resenas r ON i.id_item = r.id_item
+        GROUP BY i.id_item
+        ORDER BY i.id_item ASC
     """)
     items = cursor.fetchall()
     conn.close()
