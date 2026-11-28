@@ -55,7 +55,7 @@ def detalle_item(id_item):
 
     # Hacemos JOIN con usuarios para obtener el nombre del autor desde su ID
     cursor.execute("""
-        SELECT r.id_resena, u.nombre AS autor, r.calificacion, r.comentario, r.fecha
+        SELECT r.id_resena, r.id_usuario, u.nombre AS autor, r.calificacion, r.comentario, r.fecha
         FROM resenas r
         JOIN usuarios u ON r.id_usuario = u.id_usuario
         WHERE r.id_item = ?
@@ -86,5 +86,39 @@ def crear_resena(id_item):
 
     return redirect(url_for("detalle_item", id_item=id_item))
 
+# Ruta protegida para editar reseña propia (HU-07)
+@app.route("/resena/<int:id_resena>/editar", methods=["GET", "POST"])
+@login_required
+def editar_resena(id_resena):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM resenas WHERE id_resena = ?", (id_resena,))
+    resena = cursor.fetchone()
+
+    # Si no existe o no pertenece al usuario actual, lo redirige
+    if resena is None or resena["id_usuario"] != session["id_usuario"]:
+        conn.close()
+        return redirect(url_for("catalogo"))
+
+    if request.method == "POST":
+        calificacion = int(request.form.get("calificacion", 5))
+        comentario = request.form.get("comentario", "").strip()
+
+        if comentario and 1 <= calificacion <= 5:
+            cursor.execute("""
+                UPDATE resenas
+                SET calificacion = ?, comentario = ?
+                WHERE id_resena = ? AND id_usuario = ?
+            """, (calificacion, comentario, id_resena, session["id_usuario"]))
+            conn.commit()
+
+        id_item = resena["id_item"]
+        conn.close()
+        return redirect(url_for("detalle_item", id_item=id_item))
+
+    conn.close()
+    return render_template("editar_resena.html", resena=resena)
+
 if __name__ == "__main__":
     app.run(debug=True)
+

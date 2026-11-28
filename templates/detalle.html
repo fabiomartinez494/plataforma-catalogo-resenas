@@ -105,7 +105,7 @@
             <h2>Reseñas de usuarios ({{ resenas|length }})</h2>
             {% if resenas %}
                 {% for resena in resenas %}
-                    <article class="resena-card">
+                        <article class="resena-card">
                         <div class="resena-top">
                             <span class="resena-autor">{{ resena['autor'] }}</span>
                             <span class="resena-fecha">{{ resena['fecha'] }}</span>
@@ -114,6 +114,9 @@
                             {{ '★' * resena['calificacion'] }}{{ '☆' * (5 - resena['calificacion']) }}
                         </div>
                         <p>{{ resena['comentario'] }}</p>
+                        {% if session.get('id_usuario') == resena['id_usuario'] %}
+                            <a href="{{ url_for('editar_resena', id_resena=resena['id_resena']) }}" style="display: inline-block; margin-top: 0.5rem; font-size: 0.85rem; color: #2563eb; text-decoration: none; font-weight: 600;">Editar reseña</a>
+                        {% endif %}
                     </article>
                 {% endfor %}
             {% else %}
