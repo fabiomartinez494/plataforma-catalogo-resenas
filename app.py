@@ -55,7 +55,7 @@ def detalle_item(id_item):
 
     # Hacemos JOIN con usuarios para obtener el nombre del autor desde su ID
     cursor.execute("""
-        SELECT r.id_resena, u.nombre AS autor, r.calificacion, r.comentario, r.fecha
+        SELECT r.id_resena, r.id_usuario, u.nombre AS autor, r.calificacion, r.comentario, r.fecha
         FROM resenas r
         JOIN usuarios u ON r.id_usuario = u.id_usuario
         WHERE r.id_item = ?
@@ -85,6 +85,34 @@ def crear_resena(id_item):
         conn.close()
 
     return redirect(url_for("detalle_item", id_item=id_item))
+
+# Ruta protegida para eliminar una reseña propia (HU-08)
+@app.route("/item/<int:id_item>/resena/<int:id_resena>/eliminar", methods=["POST"])
+@login_required
+def eliminar_resena(id_item, id_resena):
+    id_usuario = session["id_usuario"]
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # Verifica que la reseña exista y pertenezca al usuario en sesión
+    cursor.execute("""
+        SELECT id_resena
+        FROM resenas
+        WHERE id_resena = ? AND id_item = ? AND id_usuario = ?
+    """, (id_resena, id_item, id_usuario))
+    resena = cursor.fetchone()
+
+    if resena:
+        cursor.execute("""
+            DELETE FROM resenas
+            WHERE id_resena = ? AND id_item = ? AND id_usuario = ?
+        """, (id_resena, id_item, id_usuario))
+        conn.commit()
+
+    conn.close()
+    return redirect(url_for("detalle_item", id_item=id_item))
+
 
 if __name__ == "__main__":
     app.run(debug=True)

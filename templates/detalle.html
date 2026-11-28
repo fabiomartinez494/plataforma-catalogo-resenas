@@ -48,6 +48,21 @@
         .resena-fecha { font-size: 0.8rem; color: #9ca3af; }
         .estrellas { color: #f59e0b; font-weight: bold; margin-bottom: 0.4rem; }
         .sin-resenas { color: #6b7280; text-align: center; padding: 1.5rem 0; }
+
+        .btn-eliminar {
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.6rem;
+        }
+        .btn-eliminar:hover {
+            background: #b91c1c;
+        }
     </style>
 </head>
 <body>
@@ -114,6 +129,14 @@
                             {{ '★' * resena['calificacion'] }}{{ '☆' * (5 - resena['calificacion']) }}
                         </div>
                         <p>{{ resena['comentario'] }}</p>
+
+                        {% if session.get('id_usuario') == resena['id_usuario'] %}
+                            <form action="{{ url_for('eliminar_resena', id_item=item['id_item'], id_resena=resena['id_resena']) }}"
+                                  method="POST"
+                                  onsubmit="return confirm('¿Seguro que deseas eliminar esta reseña? Esta acción no se puede deshacer.');">
+                                <button type="submit" class="btn-eliminar">Eliminar</button>
+                            </form>
+                        {% endif %}
                     </article>
                 {% endfor %}
             {% else %}
