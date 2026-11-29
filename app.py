@@ -249,6 +249,40 @@ def descartar_reporte(id_item, id_resena):
     conn.close()
     return redirect(url_for("detalle_item", id_item=id_item))
 
+# Ruta protegida con @login_required para el perfil del usuario (HU-13)
+@app.route("/perfil/")
+@login_required
+def perfil():
+    id_usuario = session["id_usuario"]
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id_usuario, nombre, correo, rol
+        FROM usuarios
+        WHERE id_usuario = ?
+    """, (id_usuario,))
+    usuario = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT 
+            r.id_resena,
+            r.id_item,
+            i.titulo AS item_titulo,
+            i.categoria AS item_categoria,
+            r.calificacion,
+            r.comentario,
+            r.fecha
+        FROM resenas r
+        JOIN items i ON r.id_item = i.id_item
+        WHERE r.id_usuario = ?
+        ORDER BY r.fecha DESC
+    """, (id_usuario,))
+    mis_resenas = cursor.fetchall()
+    conn.close()
+
+    return render_template("perfil.html", usuario=usuario, mis_resenas=mis_resenas)
+
 if __name__ == "__main__":
     print("\n--- RUTAS DE DESARROLLO (MODO PRUEBA) ---")
     print("Catálogo (Visitante): http://127.0.0.1:5000/catalogo")
