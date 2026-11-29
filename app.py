@@ -109,7 +109,7 @@ def detalle_item(id_item):
 
     # Hacemos JOIN con usuarios para obtener el nombre del autor desde su ID
     cursor.execute("""
-        SELECT r.id_resena, r.id_usuario, u.nombre AS autor, r.calificacion, r.comentario, r.fecha
+        SELECT r.id_resena, r.id_usuario, u.nombre AS autor, r.calificacion, r.comentario, r.reportada, r.fecha
         FROM resenas r
         JOIN usuarios u ON r.id_usuario = u.id_usuario
         WHERE r.id_item = ?
@@ -219,6 +219,35 @@ def nuevo_item():
             return redirect(url_for("catalogo"))
 
     return render_template("nuevo_item.html")
+
+# Ruta protegida para reportar una reseña ajena (HU-15)
+@app.route("/item/<int:id_item>/resena/<int:id_resena>/reportar", methods=["POST"])
+@login_required
+def reportar_resena(id_item, id_resena):
+    id_usuario = session["id_usuario"]
+    conn = get_connection()
+    conn.execute("""
+        UPDATE resenas
+        SET reportada = 1
+        WHERE id_resena = ? AND id_item = ? AND id_usuario != ?
+    """, (id_resena, id_item, id_usuario))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("detalle_item", id_item=id_item))
+
+# Ruta protegida para que el admin desestime un reporte sin borrar la reseña (HU-15)
+@app.route("/item/<int:id_item>/resena/<int:id_resena>/descartar-reporte", methods=["POST"])
+@admin_required
+def descartar_reporte(id_item, id_resena):
+    conn = get_connection()
+    conn.execute("""
+        UPDATE resenas
+        SET reportada = 0
+        WHERE id_resena = ? AND id_item = ?
+    """, (id_resena, id_item))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("detalle_item", id_item=id_item))
 
 if __name__ == "__main__":
     print("\n--- RUTAS DE DESARROLLO (MODO PRUEBA) ---")

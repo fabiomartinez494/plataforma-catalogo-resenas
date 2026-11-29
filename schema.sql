@@ -24,6 +24,7 @@ CREATE TABLE resenas (
     id_item INTEGER NOT NULL,
     calificacion INTEGER NOT NULL CHECK (calificacion BETWEEN 1 AND 5),
     comentario TEXT NOT NULL,
+    reportada INTEGER NOT NULL DEFAULT 0,
     fecha TIMESTAMP DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
     FOREIGN KEY (id_item) REFERENCES items(id_item) ON DELETE CASCADE
