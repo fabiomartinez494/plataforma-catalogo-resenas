@@ -1,5 +1,5 @@
+from flask import Flask, render_template, request, redirect, url_for, session, abort
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session
 from database import get_connection
 
 app = Flask(__name__)
@@ -14,11 +14,28 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+# Decorador @admin_required para rutas exclusivas de administración (HU-09 y HU-10)
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "id_usuario" not in session or session.get("rol") != "admin":
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
+
 # Rutas temporales para simular sesión mientras se integran HU-01 y HU-02
 @app.route("/simular-login")
 def simular_login():
     session["id_usuario"] = 1
     session["nombre_usuario"] = "Fabio"
+    session["rol"] = "usuario"
+    return redirect(request.referrer or url_for("catalogo"))
+
+@app.route("/simular-admin")
+def simular_admin():
+    session["id_usuario"] = 4
+    session["nombre_usuario"] = "Admin"
+    session["rol"] = "admin"
     return redirect(request.referrer or url_for("catalogo"))
 
 @app.route("/simular-logout")
@@ -123,7 +140,6 @@ def crear_resena(id_item):
 
     return redirect(url_for("detalle_item", id_item=id_item))
 
-
 # Ruta protegida para eliminar una reseña propia (HU-08)
 @app.route("/item/<int:id_item>/resena/<int:id_resena>/eliminar", methods=["POST"])
 @login_required
@@ -150,7 +166,6 @@ def eliminar_resena(id_item, id_resena):
 
     conn.close()
     return redirect(url_for("detalle_item", id_item=id_item))
-
 
 # Ruta protegida para editar reseña propia (HU-07)
 @app.route("/resena/<int:id_resena>/editar", methods=["GET", "POST"])
@@ -185,7 +200,34 @@ def editar_resena(id_resena):
     conn.close()
     return render_template("editar_resena.html", resena=resena)
 
+# Ruta protegida con @admin_required para agregar nuevos ítems (HU-09)
+@app.route("/items/nuevo", methods=["GET", "POST"])
+@admin_required
+def nuevo_item():
+    if request.method == "POST":
+        titulo = request.form.get("titulo", "").strip()
+        descripcion = request.form.get("descripcion", "").strip()
+        categoria = request.form.get("categoria", "").strip()
+        imagen_url = request.form.get("imagen_url", "").strip() or "/static/img/default.jpg"
+
+        if titulo and descripcion and categoria:
+            conn = get_connection()
+            conn.execute("""
+                INSERT INTO items (titulo, descripcion, categoria, imagen_url)
+                VALUES (?, ?, ?, ?)
+            """, (titulo, descripcion, categoria, imagen_url))
+            conn.commit()
+            conn.close()
+            return redirect(url_for("catalogo"))
+
+    return render_template("nuevo_item.html")
 
 if __name__ == "__main__":
+    print("\n--- RUTAS DE DESARROLLO (MODO PRUEBA) ---")
+    print("Catálogo (Visitante): http://127.0.0.1:5000/catalogo")
+    print("Simular Usuario:      http://127.0.0.1:5000/simular-login")
+    print("Simular Admin:        http://127.0.0.1:5000/simular-admin")
+    print("Cerrar Sesión:        http://127.0.0.1:5000/simular-logout")
+    print("-----------------------------------------\n")
     app.run(debug=True)
 

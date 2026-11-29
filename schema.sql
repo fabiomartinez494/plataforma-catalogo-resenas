@@ -5,7 +5,8 @@ DROP TABLE IF EXISTS items;
 CREATE TABLE usuarios (
     id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL,
-    correo TEXT NOT NULL UNIQUE
+    correo TEXT NOT NULL UNIQUE,
+    rol TEXT NOT NULL DEFAULT 'usuario' CHECK (rol IN ('usuario', 'admin'))
 );
 
 CREATE TABLE items (
@@ -29,10 +30,11 @@ CREATE TABLE resenas (
 );
 
 -- Usuarios de prueba para las llaves foráneas
-INSERT INTO usuarios (nombre, correo) VALUES
-('Fabio', 'fabio@ejemplo.cl'),
-('Bryan Hodukavich', 'bryan@ejemplo.cl'),
-('Diego Churrasco', 'diego@ejemplo.cl');
+INSERT INTO usuarios (nombre, correo, rol) VALUES
+('Fabio', 'fabio@ejemplo.cl', 'usuario'),
+('Bryan Hodukavich', 'bryan@ejemplo.cl', 'usuario'),
+('Diego Churrasco', 'diego@ejemplo.cl', 'usuario'),
+('Admin', 'admin@ejemplo.cl', 'admin');
 
 -- 3 Ítems del catálogo
 INSERT INTO items (titulo, descripcion, categoria, imagen_url) VALUES
