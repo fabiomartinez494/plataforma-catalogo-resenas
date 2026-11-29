@@ -72,10 +72,13 @@
             <div class="estado-sesion">
                 {% if session.get('id_usuario') %}
                     Conectado como <strong>{{ session['nombre_usuario'] }}</strong>
-                    <a href="/simular-logout">(Cerrar sesión)</a>
+                    <a href="{{ url_for('logout') }}">(Cerrar sesión)</a>
                 {% else %}
                     Modo visitante
-                    <a href="/simular-login">(Simular iniciar sesión)</a>
+                    <a href="{{ url_for('login') }}">Iniciar sesión</a>
+                    <a href="{{ url_for('registro') }}">Crear cuenta</a>
+                    <a href="/simular-login">(Demo usuario)</a>
+                    <a href="/simular-admin">(Demo admin)</a>
                 {% endif %}
             </div>
         </div>

@@ -96,8 +96,12 @@ git push
 ## 5. Reglas importantes antes de modificar el código
 
 * **No subir `catalogo.db` ni `.venv/` a GitHub:** Ya están bloqueados en `.gitignore`. Cada integrante genera su propia base de datos local ejecutando `python database.py`.
-* **Cómo modificar tablas o datos de prueba:** Si editas `schema.sql`, debes guardar el archivo (`Ctrl + S`) y volver a ejecutar `python database.py` en la terminal para que los cambios se apliquen en `catalogo.db`. **Advertencia:** ejecutar `database.py` borra los datos anteriores y reinicia las tablas desde cero.
+* **Cómo modificar tablas o datos de prueba:** Si editas `schema.sql`, debes guardar el archivo (`Ctrl + S`) y volver a ejecutar `python database.py` en la terminal para que los cambios se apliquen en `catalogo.db`. **Advertencia:** ejecutar `database.py` borra los datos anteriores y reinicia las tablas desde cero. Haz una copia de `catalogo.db` antes.
 * **Extensión de imágenes:** Al agregar fotos en `static/img/`, verifica en el explorador de VS Code que no tengan doble extensión (como `.jpg.jpg`) y que el nombre coincida exacto (mayúsculas/minúsculas) con la ruta en `schema.sql`.
-* **Integración de Login (HU-01 y HU-02):**
-  * La protección `@login_required` de las reseñas ya está implementada en `app.py` leyendo `session["id_usuario"]` y `session["nombre_usuario"]`.
-  * Cuando se integren el Registro (HU-01) y el Login real (HU-02), solo se deben guardar esas dos variables en `session` al autenticar y eliminar las rutas temporales `/simular-login` y `/simular-logout`.
+* **HU-01 y HU-02 (registro e inicio de sesión):**
+  * El registro está disponible en `/registro`; las contraseñas nuevas se guardan como hash.
+  * El inicio y cierre de sesión están disponibles en `/login` y `/logout`. El rol se conserva en `session["rol"]` para las funciones de administrador.
+  * Las cuentas de prueba del esquema usan `123456` como contraseña local de desarrollo. No uses esas credenciales en producción.
+  * Las rutas `/simular-login`, `/simular-admin` y `/simular-logout` se conservan solo para demos locales. No las expongas en una instalación pública.
+  * Al abrir una base existente, se agrega la columna de contraseña sin borrar reseñas, ítems ni favoritos. Las cuentas de prueba conocidas reciben la contraseña local indicada arriba; las demás cuentas antiguas no tienen contraseña y necesitarían un flujo de restablecimiento, que aún no está implementado.
+  * Define `SECRET_KEY` como variable de entorno fuera del entorno local.

@@ -1,20 +1,45 @@
-from flask import Flask, render_template, request, redirect, url_for, session, abort
+import os
+import sqlite3
 from functools import wraps
+from urllib.parse import urlparse
+
+from flask import Flask, render_template, request, redirect, url_for, session, abort, flash
+from werkzeug.security import check_password_hash, generate_password_hash
+
 from database import get_connection
 
 app = Flask(__name__)
-app.secret_key = "clave_secreta_desarrollo_hu04"  # Necesaria para manejar sesiones en Flask
+app.secret_key = os.environ.get("SECRET_KEY", "clave_secreta_desarrollo_hu04")
 
-# Decorador @login_required exigido por el DoD de la HU-04
+
+def es_url_segura(destino):
+    if not destino:
+        return False
+    partes = urlparse(destino)
+    return (
+        partes.scheme == ""
+        and partes.netloc == ""
+        and destino.startswith("/")
+        and not destino.startswith(("//", "/\\"))
+    )
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if "id_usuario" not in session:
-            return redirect(url_for("detalle_item", id_item=kwargs.get("id_item", 1)))
+            if request.method == "GET":
+                siguiente = request.path
+            elif "id_item" in kwargs:
+                siguiente = url_for("detalle_item", id_item=kwargs["id_item"])
+            else:
+                siguiente = url_for("catalogo")
+            flash("Debes iniciar sesión para acceder a esta función.", "error")
+            return redirect(url_for("login", next=siguiente))
         return f(*args, **kwargs)
     return decorated_function
 
-# Decorador @admin_required para rutas exclusivas de administración (HU-09 y HU-10)
+
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -23,7 +48,132 @@ def admin_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-# Rutas temporales para simular sesión mientras se integran HU-01 y HU-02
+
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+    if "id_usuario" in session:
+        return redirect(url_for("catalogo"))
+
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()
+        correo = request.form.get("correo", "").strip().lower()
+        contrasena = request.form.get("contrasena", "")
+        confirmar = request.form.get("confirmar_contrasena", "")
+
+        error = None
+        if not nombre or not correo or not contrasena:
+            error = "Todos los campos son obligatorios."
+        elif "@" not in correo or "." not in correo.split("@")[-1]:
+            error = "Ingresa un correo electrónico válido."
+        elif len(contrasena) < 6:
+            error = "La contraseña debe tener al menos 6 caracteres."
+        elif contrasena != confirmar:
+            error = "Las contraseñas no coinciden."
+
+        if error:
+            return render_template(
+                "registro.html", error=error, nombre=nombre, correo=correo
+            )
+
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id_usuario FROM usuarios WHERE LOWER(correo) = ?",
+                (correo,),
+            )
+            if cursor.fetchone():
+                return render_template(
+                    "registro.html",
+                    error="Ese correo ya está registrado.",
+                    nombre=nombre,
+                    correo=correo,
+                )
+
+            try:
+                cursor.execute(
+                    "INSERT INTO usuarios (nombre, correo, contrasena, rol) "
+                    "VALUES (?, ?, ?, 'usuario')",
+                    (nombre, correo, generate_password_hash(contrasena)),
+                )
+                conn.commit()
+            except sqlite3.IntegrityError:
+                conn.rollback()
+                cursor.execute(
+                    "SELECT id_usuario FROM usuarios WHERE LOWER(correo) = ?",
+                    (correo,),
+                )
+                if cursor.fetchone():
+                    return render_template(
+                        "registro.html",
+                        error="Ese correo ya está registrado.",
+                        nombre=nombre,
+                        correo=correo,
+                    )
+                raise
+        finally:
+            conn.close()
+
+        flash("Cuenta creada correctamente. Ya puedes iniciar sesión.", "exito")
+        return redirect(url_for("login"))
+
+    return render_template("registro.html", error=None, nombre="", correo="")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if "id_usuario" in session:
+        return redirect(url_for("catalogo"))
+
+    siguiente = request.args.get("next") or request.form.get("next") or ""
+
+    if request.method == "POST":
+        correo = request.form.get("correo", "").strip().lower()
+        contrasena = request.form.get("contrasena", "")
+
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id_usuario, nombre, contrasena, rol "
+                "FROM usuarios WHERE LOWER(correo) = ?",
+                (correo,),
+            )
+            usuario = cursor.fetchone()
+        finally:
+            conn.close()
+
+        if (
+            usuario is None
+            or not usuario["contrasena"]
+            or not check_password_hash(usuario["contrasena"], contrasena)
+        ):
+            return render_template(
+                "login.html",
+                error="Correo o contraseña incorrectos.",
+                correo=correo,
+                next=siguiente,
+            )
+
+        session.clear()
+        session["id_usuario"] = usuario["id_usuario"]
+        session["nombre_usuario"] = usuario["nombre"]
+        session["rol"] = usuario["rol"]
+
+        if es_url_segura(siguiente):
+            return redirect(siguiente)
+        return redirect(url_for("catalogo"))
+
+    return render_template("login.html", error=None, correo="", next=siguiente)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("catalogo"))
+
+
+# Rutas de demostración locales; se conservan para las pruebas existentes.
 @app.route("/simular-login")
 def simular_login():
     session["id_usuario"] = 1
@@ -31,12 +181,14 @@ def simular_login():
     session["rol"] = "usuario"
     return redirect(request.referrer or url_for("catalogo"))
 
+
 @app.route("/simular-admin")
 def simular_admin():
     session["id_usuario"] = 4
     session["nombre_usuario"] = "Admin"
     session["rol"] = "admin"
     return redirect(request.referrer or url_for("catalogo"))
+
 
 @app.route("/simular-logout")
 def simular_logout():

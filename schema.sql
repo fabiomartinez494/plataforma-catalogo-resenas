@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS favoritos;
 DROP TABLE IF EXISTS resenas;
 DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS items;
@@ -6,6 +7,7 @@ CREATE TABLE usuarios (
     id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL,
     correo TEXT NOT NULL UNIQUE,
+    contrasena TEXT NOT NULL,
     rol TEXT NOT NULL DEFAULT 'usuario' CHECK (rol IN ('usuario', 'admin'))
 );
 
@@ -41,11 +43,12 @@ CREATE TABLE favoritos (
 );
 
 -- Usuarios de prueba para las llaves foráneas
-INSERT INTO usuarios (nombre, correo, rol) VALUES
-('Fabio', 'fabio@ejemplo.cl', 'usuario'),
-('Bryan Hodukavich', 'bryan@ejemplo.cl', 'usuario'),
-('Diego Churrasco', 'diego@ejemplo.cl', 'usuario'),
-('Admin', 'admin@ejemplo.cl', 'admin');
+-- Contrasena de las cuentas de prueba: 123456. Solo para desarrollo local.
+INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES
+('Fabio', 'fabio@ejemplo.cl', 'pbkdf2:sha256:1000000$HZXoyFq9sGcBofzr$9a123e6b44bdcb51d73aeac75e0032dccc25913e8579b7794ec2a556bb4d0afb', 'usuario'),
+('Bryan Hodukavich', 'bryan@ejemplo.cl', 'pbkdf2:sha256:1000000$HZXoyFq9sGcBofzr$9a123e6b44bdcb51d73aeac75e0032dccc25913e8579b7794ec2a556bb4d0afb', 'usuario'),
+('Diego Churrasco', 'diego@ejemplo.cl', 'pbkdf2:sha256:1000000$HZXoyFq9sGcBofzr$9a123e6b44bdcb51d73aeac75e0032dccc25913e8579b7794ec2a556bb4d0afb', 'usuario'),
+('Admin', 'admin@ejemplo.cl', 'pbkdf2:sha256:1000000$HZXoyFq9sGcBofzr$9a123e6b44bdcb51d73aeac75e0032dccc25913e8579b7794ec2a556bb4d0afb', 'admin');
 
 -- 3 Ítems del catálogo
 INSERT INTO items (titulo, descripcion, categoria, imagen_url) VALUES
