@@ -30,6 +30,16 @@ CREATE TABLE resenas (
     FOREIGN KEY (id_item) REFERENCES items(id_item) ON DELETE CASCADE
 );
 
+CREATE TABLE favoritos (
+    id_favorito INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_usuario INTEGER NOT NULL,
+    id_item INTEGER NOT NULL,
+    fecha TIMESTAMP DEFAULT (datetime('now', 'localtime')),
+    UNIQUE(id_usuario, id_item),
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    FOREIGN KEY (id_item) REFERENCES items(id_item) ON DELETE CASCADE
+);
+
 -- Usuarios de prueba para las llaves foráneas
 INSERT INTO usuarios (nombre, correo, rol) VALUES
 ('Fabio', 'fabio@ejemplo.cl', 'usuario'),

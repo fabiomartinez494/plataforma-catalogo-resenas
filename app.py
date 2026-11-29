@@ -116,9 +116,18 @@ def detalle_item(id_item):
         ORDER BY r.fecha DESC
     """, (id_item,))
     resenas = cursor.fetchall()
+
+    es_favorito = False
+    if "id_usuario" in session:
+        cursor.execute("""
+            SELECT 1 FROM favoritos
+            WHERE id_usuario = ? AND id_item = ?
+        """, (session["id_usuario"], id_item))
+        es_favorito = cursor.fetchone() is not None
+
     conn.close()
 
-    return render_template("detalle.html", item=item, resenas=resenas)
+    return render_template("detalle.html", item=item, resenas=resenas, es_favorito=es_favorito)
 
 # Ruta protegida con @login_required exclusivamente para escribir y calificar (HU-04)
 @app.route("/item/<int:id_item>/resenar", methods=["POST"])
@@ -279,9 +288,47 @@ def perfil():
         ORDER BY r.fecha DESC
     """, (id_usuario,))
     mis_resenas = cursor.fetchall()
+
+    cursor.execute("""
+        SELECT i.id_item, i.titulo, i.categoria, i.descripcion, f.fecha
+        FROM favoritos f
+        JOIN items i ON f.id_item = i.id_item
+        WHERE f.id_usuario = ?
+        ORDER BY f.fecha DESC
+    """, (id_usuario,))
+    mis_favoritos = cursor.fetchall()
     conn.close()
 
-    return render_template("perfil.html", usuario=usuario, mis_resenas=mis_resenas)
+    return render_template("perfil.html", usuario=usuario, mis_resenas=mis_resenas, mis_favoritos=mis_favoritos)
+
+# Ruta protegida con @login_required para alternar favoritos (HU-14)
+@app.route("/item/<int:id_item>/favorito", methods=["POST"])
+@login_required
+def toggle_favorito(id_item):
+    id_usuario = session["id_usuario"]
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id_favorito FROM favoritos
+        WHERE id_usuario = ? AND id_item = ?
+    """, (id_usuario, id_item))
+    existente = cursor.fetchone()
+
+    if existente:
+        cursor.execute("""
+            DELETE FROM favoritos
+            WHERE id_usuario = ? AND id_item = ?
+        """, (id_usuario, id_item))
+    else:
+        cursor.execute("""
+            INSERT INTO favoritos (id_usuario, id_item)
+            VALUES (?, ?)
+        """, (id_usuario, id_item))
+
+    conn.commit()
+    conn.close()
+    return redirect(request.referrer or url_for("detalle_item", id_item=id_item))
 
 if __name__ == "__main__":
     print("\n--- RUTAS DE DESARROLLO (MODO PRUEBA) ---")
