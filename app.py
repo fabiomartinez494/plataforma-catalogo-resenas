@@ -29,9 +29,18 @@ def simular_logout():
 @app.route("/")
 @app.route("/catalogo")
 def catalogo():
+    busqueda = request.args.get("q", "").strip()
+    categoria_sel = request.args.get("categoria", "").strip()
+
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("""
+
+    # Obtener categorías únicas existentes para llenar el selector (HU-12)
+    cursor.execute("SELECT DISTINCT categoria FROM items WHERE categoria IS NOT NULL AND categoria != '' ORDER BY categoria ASC")
+    categorias = [fila["categoria"] for fila in cursor.fetchall()]
+
+    # Construir consulta dinámica para búsqueda y filtro (HU-11 y HU-12)
+    query = """
         SELECT 
             i.id_item, 
             i.titulo, 
@@ -41,12 +50,32 @@ def catalogo():
             COALESCE(ROUND(AVG(r.calificacion), 1), 0) AS promedio
         FROM items i
         LEFT JOIN resenas r ON i.id_item = r.id_item
-        GROUP BY i.id_item
-        ORDER BY i.id_item ASC
-    """)
+        WHERE 1=1
+    """
+    params = []
+
+    if busqueda:
+        query += " AND (i.titulo LIKE ? OR i.descripcion LIKE ?)"
+        patron = f"%{busqueda}%"
+        params.extend([patron, patron])
+
+    if categoria_sel:
+        query += " AND i.categoria = ?"
+        params.append(categoria_sel)
+
+    query += " GROUP BY i.id_item ORDER BY i.id_item ASC"
+
+    cursor.execute(query, params)
     items = cursor.fetchall()
     conn.close()
-    return render_template("catalogo.html", items=items)
+
+    return render_template(
+        "catalogo.html",
+        items=items,
+        categorias=categorias,
+        busqueda=busqueda,
+        categoria_sel=categoria_sel
+    )
 
 # Vista de lectura (pública)
 @app.route("/item/<int:id_item>", methods=["GET"])

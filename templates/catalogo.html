@@ -62,6 +62,45 @@
             <h1>Catálogo de Elementos</h1>
             <p>Explora todos los registros disponibles sin necesidad de iniciar sesión</p>
         </header>
+        
+        <form method="GET" action="{{ url_for('catalogo') }}" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; background: #fff; padding: 1rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+            <input 
+                type="text" 
+                name="q" 
+                aria-label="Buscar por nombre o descripción"
+                value="{{ busqueda }}" 
+                placeholder="Buscar por nombre o descripción..." 
+                style="flex: 1; min-width: 220px; padding: 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem;"
+            >
+
+            <label for="filtro-categoria" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">Categoría</label>
+            <select 
+                id="filtro-categoria"
+                name="categoria" 
+                style="padding: 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; background: #fff;"
+            >
+                <option value="">Todas las categorías</option>
+                {% for cat in categorias %}
+                    <option value="{{ cat }}" {% if cat == categoria_sel %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+
+            <button 
+                type="submit" 
+                style="background: #2563eb; color: #fff; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; cursor: pointer;"
+            >
+                Filtrar
+            </button>
+
+            {% if busqueda or categoria_sel %}
+                <a 
+                    href="{{ url_for('catalogo') }}" 
+                    style="display: inline-flex; align-items: center; padding: 0.6rem 1rem; color: #6b7280; text-decoration: none; font-size: 0.9rem;"
+                >
+                    Limpiar
+                </a>
+            {% endif %}
+        </form>
 
         {% if items %}
             <main class="grid-catalogo">
