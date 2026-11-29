@@ -129,15 +129,23 @@
                             {{ '★' * resena['calificacion'] }}{{ '☆' * (5 - resena['calificacion']) }}
                         </div>
                         <p>{{ resena['comentario'] }}</p>
-                        {% if session.get('id_usuario') == resena['id_usuario'] %}
+                        {% if session.get('id_usuario') == resena['id_usuario'] or session.get('rol') == 'admin' %}
                             <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem;">
+                                {% if session.get('id_usuario') == resena['id_usuario'] %}
                                     <a href="{{ url_for('editar_resena', id_resena=resena['id_resena']) }}" style="font-size: 0.9rem;">Editar</a>
-                                    <form action="{{ url_for('eliminar_resena', id_item=item['id_item'], id_resena=resena['id_resena']) }}"
-                                        method="POST"
-                                        onsubmit="return confirm('¿Seguro que deseas eliminar esta reseña? Esta acción no se puede deshacer.');"
-                                        style="margin: 0;">
-                                        <button type="submit" class="btn-eliminar">Eliminar</button>
-                                    </form>
+                                {% endif %}
+                                <form action="{{ url_for('eliminar_resena', id_item=item['id_item'], id_resena=resena['id_resena']) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('¿Seguro que deseas eliminar esta reseña? Esta acción no se puede deshacer.');"
+                                    style="margin: 0;">
+                                    <button type="submit" class="btn-eliminar">
+                                        {% if session.get('rol') == 'admin' and session.get('id_usuario') != resena['id_usuario'] %}
+                                            Eliminar (Moderar)
+                                        {% else %}
+                                            Eliminar
+                                        {% endif %}
+                                    </button>
+                                </form>
                             </div>
                         {% endif %}
                     </article>

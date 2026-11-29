@@ -140,30 +140,28 @@ def crear_resena(id_item):
 
     return redirect(url_for("detalle_item", id_item=id_item))
 
-# Ruta protegida para eliminar una reseña propia (HU-08)
+# Ruta protegida para eliminar una reseña propia (HU-08) o moderar como admin (HU-10)
 @app.route("/item/<int:id_item>/resena/<int:id_resena>/eliminar", methods=["POST"])
 @login_required
 def eliminar_resena(id_item, id_resena):
     id_usuario = session["id_usuario"]
+    es_admin = session.get("rol") == "admin"
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    # Verifica que la reseña exista y pertenezca al usuario en sesión
-    cursor.execute("""
-        SELECT id_resena
-        FROM resenas
-        WHERE id_resena = ? AND id_item = ? AND id_usuario = ?
-    """, (id_resena, id_item, id_usuario))
-    resena = cursor.fetchone()
-
-    if resena:
+    if es_admin:
+        cursor.execute("""
+            DELETE FROM resenas
+            WHERE id_resena = ? AND id_item = ?
+        """, (id_resena, id_item))
+    else:
         cursor.execute("""
             DELETE FROM resenas
             WHERE id_resena = ? AND id_item = ? AND id_usuario = ?
         """, (id_resena, id_item, id_usuario))
-        conn.commit()
 
+    conn.commit()
     conn.close()
     return redirect(url_for("detalle_item", id_item=id_item))
 
